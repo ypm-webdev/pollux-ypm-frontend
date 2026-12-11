@@ -26,6 +26,22 @@ export default function cmsMockApi(): void {
 
   // Mock api calls made on the landing page
   nock(cmsApiUrl)
+    .get('/node/ypm_landing_page')
+    .reply(200, langingPageCmsResponse)
+
+  nock(cmsApiUrl)
+    .get('/node/ypm_landing_hero_image?page[limit]=100')
+    .reply(200, landingPageImageCmsResponse)
+
+  nock(cmsApiUrl)
+    .get('/node/ypm_landing_featured_block?page[limit]=100')
+    .reply(200, featuredBlockCmsResponse)
+
+  nock(cmsApiUrl)
+    .get('/node/ypm_collections_division?page[limit]=100')
+    .reply(200, featuredBlockCmsResponse)
+
+  nock(cmsApiUrl)
     .get(`/node/landing_page`)
     .reply(200, JSON.stringify(langingPageCmsResponse), {
       'Access-Control-Allow-Origin': '*',

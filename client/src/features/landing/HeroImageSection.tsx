@@ -1,12 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import theme from '../../styles/theme'
 import { ICmsResponse, CmsResponseParser } from '../../lib/parse/cms/Parser'
-import {
-  IImageData,
-  LandingPageImageParser,
-} from '../../lib/parse/cms/LandingPageImageParser'
+import { LandingPageImageParser } from '../../lib/parse/cms/LandingPageImageParser'
 import { LandingPageParser } from '../../lib/parse/cms/LandingPageParser'
 import { UnitCode } from '../../config/cms'
 import StyledHeroImageSection from '../../styles/features/landing/HeroImageSection'
@@ -21,28 +18,23 @@ interface IProps {
   unit: UnitCode
 }
 
-const HeroImageSection: React.FC<IProps> = ({ imagesData, landingPageData, unit }) => {
-  const [imageData, setImageData] = useState<IImageData | null>(null)
-  const [whatIsLuxText, setWhatIsLuxText] = useState<string>('')
-
+const HeroImageSection: React.FC<IProps> = ({
+  imagesData,
+  landingPageData,
+  unit,
+}) => {
+  const imageData = useMemo(() => {
+    const parser = new CmsResponseParser(imagesData)
+    const content = parser.getLandingPageImages()
+    return new LandingPageImageParser(content).getHeroImage(unit)
+  }, [imagesData, unit])
+  const whatIsLuxText = new LandingPageParser(
+    new CmsResponseParser(landingPageData).getLandingPage(),
+  ).getWhatIsLux()
   const [isMobile, setIsMobile] = useState<boolean>(
     window.innerWidth < theme.breakpoints.md,
   )
   useResizeableWindow(setIsMobile)
-
-  useEffect(() => {
-    const imageParser = new CmsResponseParser(imagesData)
-    const imageContent = imageParser.getLandingPageImages()
-    const landingPageImageParser = new LandingPageImageParser(imageContent)
-
-    setImageData(landingPageImageParser.getHeroImage(unit))
-
-    // Extract field_what_is_lu from landing page data
-    const landingPageParser = new CmsResponseParser(landingPageData)
-    const landingPageContent = landingPageParser.getLandingPage()
-    const parser = new LandingPageParser(landingPageContent)
-    setWhatIsLuxText(parser.getWhatIsLux())
-  }, [imagesData, landingPageData, unit])
 
   return (
     <StyledHeroImageSection className="hero">

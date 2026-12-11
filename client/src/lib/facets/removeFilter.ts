@@ -1,7 +1,14 @@
+import { cloneDeep } from 'lodash'
+
 import { facetSearchTerms } from '../../config/facets'
 import { ICriteria } from '../../types/ISearchResults'
 import { getParamPrefix } from '../util/params'
 
+/**
+ * Returns a copy of the facet query with the target facet removed.
+ * The given facetQuery is not modified, as it is passed in from component props.
+ * @returns {ICriteria | null} the updated copy, or null if no facets remain
+ */
 export const removeFacetFromQuery = (
   targetFacet: string,
   targetValue: string | number,
@@ -9,7 +16,8 @@ export const removeFacetFromQuery = (
   scope: string,
 ): ICriteria | null => {
   if (Object.keys(facetQuery).includes('AND')) {
-    const newQuery = facetQuery
+    // deep copy so removing facets below does not modify the caller's object
+    const newQuery = cloneDeep(facetQuery)
     const facetToSearchTerm =
       facetSearchTerms[scope as keyof typeof facetSearchTerms]
 
@@ -24,9 +32,10 @@ export const removeFacetFromQuery = (
 
     for (let i = AND.length - 1; i >= 0; i -= 1) {
       const searchObj = AND[i]
+      console.log(searchObj)
 
       for (const searchTerm of Object.keys(searchObj)) {
-        if (targetFacet === 'responsibleCollections') {
+        if (targetFacet === 'itemResponsibleCollections') {
           const searchObjKeys = Object.keys(searchObj)
           if (
             searchObjKeys.includes('memberOf') &&
@@ -34,7 +43,10 @@ export const removeFacetFromQuery = (
           ) {
             AND.splice(i, 1)
           }
-        } else if (targetFacet === 'responsibleUnits') {
+        } else if (
+          targetFacet === 'itemResponsibleUnits' ||
+          targetFacet === 'setResponsibleUnits'
+        ) {
           if (searchObj.memberOf) {
             const { memberOf } = searchObj
             const memberOfKeys = Object.keys(memberOf)
@@ -52,6 +64,17 @@ export const removeFacetFromQuery = (
                   }
                 }
               }
+            }
+          }
+        } else if (
+          targetFacet === 'itemResponsibleCollections' ||
+          targetFacet === 'setResponsibleCollections'
+        ) {
+          if (searchObj.memberOf) {
+            const { memberOf } = searchObj
+            const memberOfKeys = Object.keys(memberOf)
+            if (memberOfKeys.includes('id') && memberOf.id === targetValue) {
+              AND.splice(i, 1)
             }
           }
         } else if (searchTerm === targetSearchTerm) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
 import { useAppSelector } from '../../app/hooks'
 import { booleanFacetNames, facetLabels } from '../../config/facets'
@@ -73,7 +73,7 @@ const FacetAccordionItem: React.FC<IProps> = ({
   })
   const combinedQuery = facetQuery ? { AND: [criteria, facetQuery] } : criteria
 
-  const { data, isSuccess, isLoading } = useGetFacetsSearchQuery({
+  const { data, isSuccess, isLoading, isError } = useGetFacetsSearchQuery({
     q: JSON.stringify(combinedQuery),
     facets: {},
     facetNames: facetName,
@@ -95,35 +95,83 @@ const FacetAccordionItem: React.FC<IProps> = ({
   const facetsState = useAppSelector(
     (state) => state.facetSelection as IFacetsSelected,
   )
-  let isFacetOpen = facetName === facetsState.lastSelectedFacetName
+  const [isFacetOpen, setIsFacetOpen] = useState<boolean>(
+    facetName === facetsState.lastSelectedFacetName,
+  )
 
-  useEffect(() => {
-    if (isSuccess && data) {
-      let totalResults = 0
-      const children: Array<IOrderedItems> = []
-      totalResults += getEstimates(data as ISearchResults)
-
-      const { orderedItems, id } = data as ISearchResults
-      for (const item of orderedItems) {
-        children.push(item)
+  // Bootstrap opens and closes the accordion item, including closing it when another item opens,
+  // so keep isFacetOpen in sync with Bootstrap's collapse events
+  const collapseRef = useCallback((element: HTMLDivElement | null) => {
+    if (element === null) {
+      return undefined
+    }
+    const handleShow = (e: Event): void => {
+      if (e.target === element) {
+        setIsFacetOpen(true)
       }
+    }
+    const handleHide = (e: Event): void => {
+      if (e.target === element) {
+        setIsFacetOpen(false)
+      }
+    }
+    element.addEventListener('show.bs.collapse', handleShow)
+    element.addEventListener('hide.bs.collapse', handleHide)
+    return () => {
+      element.removeEventListener('show.bs.collapse', handleShow)
+      element.removeEventListener('hide.bs.collapse', handleHide)
+    }
+  }, [])
 
-      const requestProperty = `call${page}`
+  // let the parent know when this facet has no values to display
+  const facetResults = data as ISearchResults | undefined
+  const hasNoFacetValues =
+    isError || (isSuccess && !facetResults?.orderedItems?.length)
+  useEffect(() => {
+    if (hasNoFacetValues) {
+      handleCallback(facetName)
+    }
+  }, [facetName, handleCallback, hasNoFacetValues])
+
+  // Store each page of facet values as it arrives. This runs during render whenever the response id, page, or
+  // facetName changes, rather than in an effect, so the new page is shown without an extra render.
+  // The response id is compared rather than the data object so that a refetch of the same request does not re-run it.
+  // prevDeps starts as null so cached data is still stored on the first render.
+  const dataId = facetResults?.id
+  const [prevDeps, setPrevDeps] = useState<{
+    dataId: string | undefined
+    isSuccess: boolean
+    page: number
+    facetName: string
+  } | null>(null)
+  if (
+    prevDeps === null ||
+    prevDeps.dataId !== dataId ||
+    prevDeps.isSuccess !== isSuccess ||
+    prevDeps.page !== page ||
+    prevDeps.facetName !== facetName
+  ) {
+    setPrevDeps({ dataId, isSuccess, page, facetName })
+    const requestProperty = `call${page}`
+    // While the next page is loading, data still holds the previous page, so check the page in the id
+    if (isSuccess && data) {
+      const { orderedItems, id } = data as ISearchResults
       if (
         !facets.requests.hasOwnProperty(requestProperty) &&
         id.includes(`page=${page}`)
       ) {
+        const totalResults = getEstimates(data as ISearchResults)
         setFacets({
           requests: {
             ...facets.requests,
-            [requestProperty]: filterFacetValues(children, facetName),
+            [requestProperty]: filterFacetValues([...orderedItems], facetName),
           },
           total: totalResults,
           numberOfPages: Math.ceil(totalResults / 20),
         })
       }
     }
-  }, [data, facetName, facets, isSuccess, page])
+  }
 
   if (isLoading) {
     return <p className="px-2 py-1">Loading facet...</p>
@@ -142,7 +190,6 @@ const FacetAccordionItem: React.FC<IProps> = ({
             <button
               onClick={() => {
                 const action = isFacetOpen ? 'Close' : 'Open'
-                isFacetOpen = !isFacetOpen
                 pushClientEvent(
                   'Facets Accordion Item',
                   action,
@@ -162,6 +209,7 @@ const FacetAccordionItem: React.FC<IProps> = ({
             </button>
           </p>
           <div
+            ref={collapseRef}
             id={`collapse-${index}`}
             className={`accordion-collapse collapse ${
               facetName === facetsState.lastSelectedFacetName ? 'show' : ''
@@ -211,7 +259,6 @@ const FacetAccordionItem: React.FC<IProps> = ({
     return null
   }
 
-  handleCallback(facetName)
   return null
 }
 

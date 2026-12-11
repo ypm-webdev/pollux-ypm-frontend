@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { Modal } from 'react-bootstrap'
 import { useLocation, useNavigate, useParams } from 'react-router'
 
@@ -127,11 +127,14 @@ const MobileNavigation: React.FC<IProps> = ({
     )
   }
 
-  const handleModalStateOnWindowResize = (isMobile: boolean): void => {
-    if (!isMobile) {
-      setShow(false)
-    }
-  }
+  const handleModalStateOnWindowResize = useCallback(
+    (isMobile: boolean): void => {
+      if (!isMobile) {
+        setShow(false)
+      }
+    },
+    [],
+  )
 
   useResizeableWindow(handleModalStateOnWindowResize)
 
@@ -160,6 +163,7 @@ const MobileNavigation: React.FC<IProps> = ({
         <Modal.Body>
           {Object.entries(searchScope).map(([key, value]) => (
             <MobileTabButton
+              key={key}
               role="link"
               requestState={{
                 isLoading,
@@ -168,7 +172,6 @@ const MobileNavigation: React.FC<IProps> = ({
               estimate={estimates[key]}
               icon={getIcon(value)}
               tab={key}
-              key={key}
               handleClick={() => handleOnLinkSelect(key)}
               isCurrentTab={tab === key}
             />
