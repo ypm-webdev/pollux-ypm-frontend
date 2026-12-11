@@ -101,9 +101,9 @@ const FormHeader: React.FC<{
   return (
     <Row className="mt-3 mb-4">
       <Col
-        xxl={9}
-        xl={8}
-        lg={7}
+        xxl={6}
+        xl={6}
+        lg={6}
         md={12}
         sm={12}
         xs={12}
@@ -168,9 +168,9 @@ const FormHeader: React.FC<{
         )}
       </Col>
       <Col
-        xxl={3}
-        xl={4}
-        lg={5}
+        xxl={6}
+        xl={6}
+        lg={6}
         md={12}
         sm={12}
         xs={12}
