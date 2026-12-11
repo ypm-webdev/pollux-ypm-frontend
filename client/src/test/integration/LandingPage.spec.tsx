@@ -1,7 +1,14 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
+import { MemoryRouter } from 'react-router'
+import { vi } from 'vitest'
 
-import config from '../../config/config'
+import { UnitCode } from '../../config/cms'
+import HeroImageSection from '../../features/landing/HeroImageSection'
+import {
+  langingPageCmsResponse,
+  landingPageImageCmsResponse,
+} from '../data/landingPageCmsResponse'
 import { setMockLocation } from '../utils/mockUseLocation'
 
 import AppRender from './utils/AppRender'
@@ -9,8 +16,49 @@ import cmsMockApi from './utils/cmsMockApi'
 import statsMockApi from './utils/statsMockApi'
 import eventTrackingMock from './utils/eventTrackingMock'
 
+it('renders the hero image and CMS text, and updates when image data changes', () => {
+  const first = landingPageImageCmsResponse.data[0]
+  const second = landingPageImageCmsResponse.data[1]
+  const { rerender } = render(
+    <MemoryRouter>
+      <HeroImageSection
+        imagesData={{ data: [first] }}
+        landingPageData={langingPageCmsResponse}
+        unit={UnitCode.YPM}
+      />
+    </MemoryRouter>,
+  )
+
+  expect(screen.getByTestId('marketing-paragraph')).toHaveTextContent('What is LUX?')
+  expect(screen.getByRole('img')).toHaveAttribute('src', first.attributes.field_iiif_image.uri)
+
+  rerender(
+    <MemoryRouter>
+      <HeroImageSection
+        imagesData={{ data: [second] }}
+        landingPageData={langingPageCmsResponse}
+        unit={UnitCode.YPM}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('img')).toHaveAttribute('src', second.attributes.field_iiif_image.uri)
+})
+
 describe('Landing page', () => {
   const page = '/'
+
+  beforeAll(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+      onchange: null,
+    }))
+  })
 
   beforeEach(async () => {
     cmsMockApi()
@@ -21,20 +69,18 @@ describe('Landing page', () => {
 
   describe('Search bar', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const searchBar = screen.getByTestId(
+      const searchBar = await screen.findByTestId(
         'landing-page-search-container-simple-search-form',
       )
       expect(searchBar).toBeInTheDocument()
     })
 
     it('renders a disabled search button if text is invalid', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const input = screen.getByTestId(
+      const input = await screen.findByTestId(
         'landing-page-search-container-search-submit-input',
       )
       // type invalid data
@@ -50,10 +96,9 @@ describe('Landing page', () => {
     })
 
     it('renders a enabled search button if text is valid', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const input = screen.getByTestId(
+      const input = await screen.findByTestId(
         'landing-page-search-container-search-submit-input',
       )
       // type valid data
@@ -68,10 +113,9 @@ describe('Landing page', () => {
     })
 
     it('renders an error message if the text input fails translating', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const input = screen.getByTestId(
+      const input = await screen.findByTestId(
         'landing-page-search-container-search-submit-input',
       )
       // type invalid string for translation
@@ -89,106 +133,97 @@ describe('Landing page', () => {
         fireEvent.click(button)
       })
 
-      await findAllByText(/Invalid search string detected/)
+      await screen.findByText(/Invalid search string detected/)
       const alert = screen.getByTestId('search-error-message')
       expect(alert).toBeInTheDocument()
     })
 
-    it('renders the advanced search button', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+    it('renders the advanced search link', async () => {
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const dropdown = screen.getByTestId(
-        'landing-page-search-container-advanced-search-switch-dropdown-toggle',
-      )
-      expect(dropdown).toBeInTheDocument()
+      const link = await screen.findByRole('link', { name: 'Advanced Search' })
+      const url = new URL(link.getAttribute('href')!, window.location.origin)
+      expect(url.pathname).toBe('/view/results/objects')
+      expect(url.searchParams.get('searchType')).toBe('advanced')
     })
   })
 
   describe('What Is LUX', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const section = screen.getByTestId('what-is-lux')
+      const section = await screen.findByTestId('marketing-paragraph')
       expect(section).toBeInTheDocument()
     })
 
     it('renders What is LUX section hero image', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const container = screen.getByTestId('hero-image-container')
+      const container = await screen.findByTestId('hero-image-container')
       expect(container).toBeInTheDocument()
     })
 
     it('renders What is LUX section collection link', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const link = screen.getByTestId('hero-image-caption-link')
+      const link = await screen.findByTestId('hero-image-caption-link')
       expect(link).toBeInTheDocument()
     })
   })
 
   describe('Featured collections', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/YUAG attributes title/i)
-      const collections = screen.getByTestId('featured-collections-container')
+      const collections = await screen.findByTestId('featured-collections-container')
       expect(collections).toBeInTheDocument()
     })
   })
 
   describe('More About LUX', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const about = screen.getByTestId('more-about-lux-container')
+      const about = await screen.findByTestId('more-about-lux-container')
       expect(about).toBeInTheDocument()
     })
   })
 
   describe('Whats in LUX', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/What's in LUX/i)
-      const section = screen.getByTestId('whats-in-lux-container')
+      const section = await screen.findByTestId('whats-in-lux-container')
       expect(section).toBeInTheDocument()
     })
   })
 
   describe('additional information', () => {
     it('renders', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const descriptor = screen.getByTestId('footer-blocks-section')
+      const descriptor = await screen.findByTestId('footer-blocks-section')
       expect(descriptor).toBeInTheDocument()
     })
 
     it('renders the footer', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const footer = screen.getByTestId('lux-footer')
+      const footer = await screen.findByTestId('lux-footer')
       expect(footer).toBeInTheDocument()
     })
 
-    it('renders the contact link', async () => {
-      const { findAllByText } = render(<AppRender route={page} />)
+    it('renders the collections policies link', async () => {
+      render(<AppRender route={page} />)
 
-      await findAllByText(/Explore Yale Collections/i)
-      const link = screen.getByTestId('feedback-external-link')
+      const link = await screen.findByRole('link', { name: 'Collections Policies' })
       expect(link).toHaveAttribute(
         'href',
-        `${config.env.luxFeedbackUrl}https%3A%2F%2Fendpoint.yale.edu%2F`,
+        'https://peabody.yale.edu/about/collections-policies',
       )
     })
   })
 
   afterEach(cleanup)
+  afterAll(() => vi.unstubAllGlobals())
 })

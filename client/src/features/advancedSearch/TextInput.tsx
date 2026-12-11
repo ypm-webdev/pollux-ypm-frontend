@@ -1,7 +1,7 @@
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 
-import { useAppDispatch } from '../../app/hooks'
-import config from '../../config/config'
+import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import config, { getDataApiBaseUrl } from '../../config/config'
 import EntityParser from '../../lib/parse/data/EntityParser'
 import { useGetNameQuery } from '../../redux/api/ml_api'
 import { addTextValue } from '../../redux/slices/advancedSearchSlice'
@@ -10,6 +10,41 @@ import {
   addHoverHelpText,
   addSelectedHelpText,
 } from '../../redux/slices/helpTextSlice'
+import {
+  getLuxDataPrefix,
+  getLuxProdDataPrefix,
+  PROD_LUX_BASE_URL,
+} from '../../lib/util/prefix'
+import {
+  ICurrentSearchState,
+  changeAutoFocusNextInput,
+} from '../../redux/slices/currentSearchSlice'
+
+// Resolved at call time because the data API base URL is only known once the
+// server config has loaded, which happens after this module is evaluated
+const getIdValidationMessage = (): string => {
+  if (getDataApiBaseUrl() === PROD_LUX_BASE_URL) {
+    return `Input must start with '${getLuxDataPrefix()}'`
+  }
+  return `Input must start with '${getLuxProdDataPrefix()}' or '${getLuxDataPrefix()}'`
+}
+
+// Only the 'id' field requires validation; it must be a LUX data URI
+const isValidInput = (field: string, value: string | undefined): boolean =>
+  field !== 'id' ||
+  !value ||
+  value.startsWith(getLuxDataPrefix()) ||
+  value.startsWith(getLuxProdDataPrefix())
+
+const stripLuxDataPrefix = (value: string): string => {
+  const luxDataPrefix = getLuxDataPrefix()
+  const luxProdDataPrefix = getLuxProdDataPrefix()
+  return value.startsWith(luxDataPrefix)
+    ? value.slice(luxDataPrefix.length)
+    : value.startsWith(luxProdDataPrefix)
+      ? value.slice(luxProdDataPrefix.length)
+      : value
+}
 
 interface IInputType {
   label: string
@@ -27,7 +62,7 @@ interface IInputType {
  * @param {string} parentScope the scope of the parent object
  * @param {string} stateId id of the current object within the advanced search state
  * @param {string} scope optional; the scope of the row for updating the help text
- * @param {boolean} autoFocus optional; move keyboard focus onto the input field
+ * @param {boolean} autoFocus optional; move keyboard focus onto the input field when it was just added by the user
  * @returns {JSX.Element}
  */
 const TextInput: React.FC<IInputType> = ({
@@ -40,25 +75,36 @@ const TextInput: React.FC<IInputType> = ({
 }) => {
   const [isFocused, setIsFocused] = React.useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const [isValid, setIsValid] = React.useState(true)
+  const isValid = isValidInput(field, currentValue)
 
   const dispatch = useAppDispatch()
+  const { autoFocusNextInput } = useAppSelector(
+    (state) => state.currentSearch as ICurrentSearchState,
+  )
+
+  // Only focus the input on mount when the user has just selected its field.
+  // Inputs remounted from the URL (e.g. after submitting a search) should not take focus and scroll the page.
+  useEffect(() => {
+    if (autoFocus && autoFocusNextInput) {
+      inputRef.current?.focus()
+      dispatch(changeAutoFocusNextInput({ value: false }))
+    }
+    // Run on mount only: re-running when autoFocus/autoFocusNextInput change would steal focus from other inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Keep the input's validity in sync with the current field and value so a
+  // custom validity message does not persist after switching away from 'id'
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(
+      !isValid ? getIdValidationMessage() : '',
+    )
+  }, [field, currentValue, isValid])
 
   const handleOnChange = (userInput: string): void => {
-    // Validate that the input starts with the correct URL prefix if the field is 'id'
-    if (
-      field === 'id' &&
-      userInput &&
-      !userInput.startsWith('https://lux.collections.yale.edu/data/')
-    ) {
-      inputRef.current?.setCustomValidity(
-        "Input must start with 'https://lux.collections.yale.edu/data/'",
-      )
+    if (!isValidInput(field, userInput)) {
+      inputRef.current?.setCustomValidity(getIdValidationMessage())
       inputRef.current?.reportValidity()
-      setIsValid(false)
-    } else {
-      inputRef.current?.setCustomValidity('')
-      setIsValid(true)
     }
     dispatch(addTextValue({ field, value: userInput, stateId, scope }))
   }
@@ -70,9 +116,7 @@ const TextInput: React.FC<IInputType> = ({
     }
   }
 
-  const uri = currentValue
-    ? currentValue.replace('https://lux.collections.yale.edu/data/', '')
-    : ''
+  const uri = currentValue ? stripLuxDataPrefix(currentValue) : ''
   const { data, isSuccess } = useGetNameQuery(
     { uri },
     { skip: field !== 'id' || currentValue === undefined },
@@ -107,8 +151,6 @@ const TextInput: React.FC<IInputType> = ({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           aria-invalid={!isValid}
-          // eslint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus={autoFocus}
         />
       </div>
     </div>

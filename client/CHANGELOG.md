@@ -2,7 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
-## v2.1.0 - Unreleased
+## v2.3.0 - 2026-12-07
+
+### Added
+
+- Added eslint-plugin-react-hooks to the eslint config file ([#1092](https://github.com/project-lux/lux-frontend/issues/1092)).
+- Added compression to the express server
+- Added Responsible Unit and Collection facets to Collection results ([#1033](https://github.com/project-lux/lux-frontend/issues/1033)).
+
+### Fixed
+
+- Fixed the advanced search options scope ([#1125](https://github.com/project-lux/lux-frontend/issues/1125)).
+- Added eslint-plugin-react-hooks to the eslint config file ([#1092](https://github.com/project-lux/lux-frontend/issues/1092)).
+- Fixed useEffect instances with missing dependencies ([#1095](https://github.com/project-lux/lux-frontend/issues/1095)).
+- Fixed eslint issues associated with eslint-plugin-react-hooks ([#1092](https://github.com/project-lux/lux-frontend/issues/1092)).
+- Fixed instances of useEffect causing duplicate renders ([#1096](https://github.com/project-lux/lux-frontend/issues/1096)).
+- Fixed instances of refs being used improperly ([#1097](https://github.com/project-lux/lux-frontend/issues/1097)).
+- Fixed instances of indexes being used as array keys ([#1097](https://github.com/project-lux/lux-frontend/issues/1097)).
+
+### Removed
+
+- Removed Part Of facet from Collection results ([#1033](https://github.com/project-lux/lux-frontend/issues/1033)).
+
+## v2.2.0 - 2026-11-23
+
+### Added
+
+- Added scroll to top of results functionality ([#1070](https://github.com/project-lux/lux-frontend/issues/1070)).
+- Added keys on arrays without keys ([#1091](https://github.com/project-lux/lux-frontend/issues/1091)).
+
+### Fixed
+
+- Fixed instances of props and state mutated in place ([#1089](https://github.com/project-lux/lux-frontend/issues/1089)).
+- Fixed instances of variables used as component state ([#1090](https://github.com/project-lux/lux-frontend/issues/1090)).
+- Fixed arrays without keys ([#1091](https://github.com/project-lux/lux-frontend/issues/1091)).
+- Fixed advanced search validation when switching from the LUX uri ([#1093](https://github.com/project-lux/lux-frontend/issues/1093)).
+
+## v2.1.0 - 2026-11-09
 
 ### Added
 
@@ -21,6 +57,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Fixed documentation from yarn to pnpm ([1021](https://github.com/project-lux/lux-frontend/issues/1021)).
+- Fixed the client failing when SiteImprove and/or Bugherd are not configured: pushClientEvent.ts.template now exports pushClientPageEvent and only sends events when SiteImprove is loaded, Bugherd is only embedded when an API key is set, and unset server values for the environment and Bugherd key no longer cause errors ([#1113](https://github.com/project-lux/lux-frontend/issues/1113)).
 
 ### Removed
 

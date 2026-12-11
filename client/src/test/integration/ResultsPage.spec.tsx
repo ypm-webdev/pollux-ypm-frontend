@@ -5,6 +5,8 @@ import { vi } from 'vitest'
 import { advancedSearch } from '../../config/advancedSearch/advancedSearch'
 import { AI_ASSISTED_SEARCH_STORAGE_KEY } from '../../config/aiAssistedSearch/variables'
 import config from '../../config/config'
+import { store } from '../../app/store'
+import { changeIsAiSearch } from '../../redux/slices/currentSearchSlice'
 import { translate } from '../../lib/util/translate'
 import { setMockLocation } from '../utils/mockUseLocation'
 import { setMockEstimatesQuery } from '../utils/mockUseGetEstimatesQuery'
@@ -57,6 +59,18 @@ describe('Results page shared components', () => {
 
   beforeEach(async () => {
     eventTrackingMock()
+  })
+
+  it('opens AI-assisted advanced search with an empty query', async () => {
+    const search =
+      '?q=&sq=&qt=objects&searchType=advanced&isRefineSearch=true'
+    store.dispatch(changeIsAiSearch({ value: true }))
+    setMockLocation({ pathname: page, search })
+
+    render(<AppRender route={`${page}${search}`} />)
+
+    expect(await screen.findByTestId('advanced-search-form-container')).toBeInTheDocument()
+    expect(screen.queryByText(/An error occurred rendering the component/)).not.toBeInTheDocument()
   })
 
   describe('Passing results requests', () => {
@@ -121,6 +135,8 @@ describe('Results page shared components', () => {
 
       it('shows disambiguation for the current search after enabling AI-assisted search', async () => {
         localStorage.setItem(AI_ASSISTED_SEARCH_STORAGE_KEY, 'false')
+        // the store reads the saved preference when it is created, so update it directly as well
+        store.dispatch(changeIsAiSearch({ value: false }))
         vi.mocked(translate).mockImplementation(
           ({ query, onLoading, onSuccess }) => {
             expect(query).toBe('andy warhol')

@@ -58,13 +58,10 @@ const InterpretationContainer: React.FC<IProps> = ({
   const currentQueryTab = urlSearchParams.get('qt')
   const isKeywordSearch = urlSearchParams.get('isKeywordSearch') === 'true'
 
-  // set a default empty object for query if 'q' parameter is not present
+  const queryString = urlSearchParams.get('q')
   let query = {}
-  if (
-    (urlSearchParams.has('q') && currentQueryTab) === tab ||
-    isKeywordSearch
-  ) {
-    query = JSON.parse(urlSearchParams.get('q')!)
+  if (queryString && (currentQueryTab === tab || isKeywordSearch)) {
+    query = JSON.parse(queryString)
   }
 
   const header = (

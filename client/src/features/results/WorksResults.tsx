@@ -78,7 +78,6 @@ const WorksResults: React.FC<IProps> = ({ searchResponse, isMobile }) => {
             key={sort}
             total={estimate}
             resultsData={data}
-            toggleView={true}
           />
         </Col>
       )}

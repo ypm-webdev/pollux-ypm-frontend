@@ -1,4 +1,10 @@
-import React, { KeyboardEvent, useEffect, useRef, useState } from 'react'
+import React, {
+  KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { Col, Row } from 'react-bootstrap'
 import styled from 'styled-components'
 
@@ -76,6 +82,15 @@ const List: React.FC<IProps> = ({
   const { totalLinks, yearRows } = calculateRowIndexes(
     sortedYears,
     transformedData,
+  )
+
+  // ListRow registers its link element here so List can manage keyboard focus.
+  // React calls this with null when a link unmounts, so hidden rows do not leave stale elements behind.
+  const registerLink = useCallback(
+    (index: number, el: HTMLAnchorElement | null): void => {
+      linkRefs.current[index] = el
+    },
+    [],
   )
 
   const handleShowMore = (): void => {
@@ -166,7 +181,6 @@ const List: React.FC<IProps> = ({
     ]?.focus()
   }
 
-  linkRefs.current = linkRefs.current.slice(0, totalLinks)
   return (
     <div
       tabIndex={0}
@@ -196,7 +210,7 @@ const List: React.FC<IProps> = ({
                   data={transformedData}
                   year={year}
                   halLink={halLink}
-                  linkRefs={linkRefs}
+                  registerLink={registerLink}
                   linkIndex={yearRows[year].linkIndexes[halLink]}
                 />
               </dl>
